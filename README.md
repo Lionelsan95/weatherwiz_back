@@ -1,7 +1,8 @@
 # Funny Weather Agent
 
 A production-ready AI agent that answers weather questions exclusively in puns.
-Built with LangChain, LangGraph, and Claude as a clean, evolvable MVP.
+Built with LangChain, LangGraph, and a **swappable LLM** — run Claude in production,
+Ollama locally for free.
 
 ---
 
@@ -11,6 +12,7 @@ This project is a learning POC that demonstrates:
 
 - How to structure a **LangChain agent** project for real production use
 - How to separate **domain logic** (services) from **framework wiring** (agent) and **entry points** (CLI, API)
+- How to **swap the LLM provider** (Anthropic, Ollama, OpenAI…) with a single `.env` change, no code change
 - How to use **completely free, no-key APIs** (Open-Meteo, ip-api.com) in a real agent tool
 - How to write **tests for LangChain tools** without hitting real LLMs or APIs
 
@@ -29,7 +31,7 @@ funny_weather_agent/
 │   ├── schemas.py          # Pure dataclasses: UserContext, WeatherResponse
 │   ├── prompts.py          # SYSTEM_PROMPT — the agent's personality
 │   ├── tools.py            # @tool wrappers (thin, just call services)
-│   ├── agent.py            # LangChain / LangGraph wiring
+│   ├── agent.py            # LangChain / LangGraph wiring + provider routing
 │   └── services/
 │       ├── weather.py      # Fetches weather from Open-Meteo (free, no key)
 │       └── location.py     # Resolves user location (static map + ip-api.com)
@@ -37,6 +39,7 @@ funny_weather_agent/
 │   ├── cli.py              # Interactive CLI (Click)
 │   └── api.py              # REST API (FastAPI)
 ├── tests/
+│   ├── test_agent_config.py    # LLM provider routing (anthropic / ollama / openai)
 │   ├── test_services_weather.py
 │   ├── test_services_location.py
 │   ├── test_tools.py
@@ -47,6 +50,7 @@ funny_weather_agent/
 ```
 
 **Key design rule:** one reason to change per file.
+- Switch LLM provider → change `.env` only
 - Change the weather provider → edit `services/weather.py` only
 - Tune the agent's tone → edit `prompts.py` only
 - Add a Slack entrypoint → add `entrypoints/slack.py` only
@@ -57,8 +61,10 @@ funny_weather_agent/
 
 | Layer | Technology |
 |---|---|
-| LLM | Claude Sonnet 4.6 (Anthropic) |
+| LLM (default) | Claude Sonnet 4.6 (Anthropic) |
+| LLM (local) | Any Ollama model (llama3.2, mistral, qwen…) |
 | Agent framework | LangChain 1.0+ / LangGraph 0.4+ |
+| Provider routing | `langchain.chat_models.init_chat_model` |
 | Weather data | [Open-Meteo](https://open-meteo.com) — free, no API key |
 | IP geolocation | [ip-api.com](http://ip-api.com) — free, no API key |
 | HTTP client | httpx |
@@ -72,7 +78,10 @@ funny_weather_agent/
 ## Prerequisites
 
 - Python 3.12+
-- An [Anthropic API key](https://console.anthropic.com/)
+- One of the following:
+  - An [Anthropic API key](https://console.anthropic.com/) *(default)*
+  - [Ollama](https://ollama.com) installed and running locally *(free, no key)*
+  - An [OpenAI API key](https://platform.openai.com/) *(optional)*
 
 ---
 
@@ -98,18 +107,76 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-**4. Configure environment variables**
+**4. Configure your LLM provider**
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and set your key:
+See the [Switching LLM providers](#switching-llm-providers) section below.
+
+---
+
+## Switching LLM Providers
+
+Provider selection lives entirely in `.env`. No code changes required.
+
+### Anthropic (default)
 
 ```env
+MODEL_PROVIDER=anthropic
+MODEL_NAME=claude-sonnet-4-6
 ANTHROPIC_API_KEY=sk-ant-...
-MODEL_NAME=claude-sonnet-4-6   # optional, this is the default
 ```
+
+### Ollama — fully local, no API key
+
+Install Ollama from [ollama.com](https://ollama.com), then pull the model you want:
+
+```bash
+ollama pull llama3.2
+# or: ollama pull mistral, ollama pull qwen2.5, etc.
+```
+
+Set your `.env`:
+
+```env
+MODEL_PROVIDER=ollama
+MODEL_NAME=llama3.2
+# OLLAMA_BASE_URL=http://localhost:11434  ← this is the default, omit if unchanged
+```
+
+Start the agent normally — it will connect to your local Ollama server.
+
+### OpenAI
+
+```env
+MODEL_PROVIDER=openai
+MODEL_NAME=gpt-4o
+OPENAI_API_KEY=sk-...
+```
+
+### How it works
+
+LangChain's `init_chat_model` is the provider router. It accepts a `model_provider`
+parameter and routes to the correct integration package automatically:
+
+```python
+# app/agent.py — the only routing logic needed
+def _build_model():
+    extra = {}
+    if settings.model_provider == "ollama":
+        extra["base_url"] = settings.ollama_base_url  # only ollama needs this
+    return init_chat_model(
+        settings.model_name,
+        model_provider=settings.model_provider,
+        temperature=0,
+        **extra,
+    )
+```
+
+Adding a new provider (e.g., Groq, Mistral) = set `MODEL_PROVIDER` in `.env`.
+No code change needed unless the provider requires a non-standard kwarg like Ollama's `base_url`.
 
 ---
 
@@ -200,6 +267,7 @@ ANTHROPIC_API_KEY=test pytest tests/ -v
 
 | File | What it tests |
 |---|---|
+| `test_agent_config.py` | Provider routing: Ollama gets `base_url`, others don't |
 | `test_services_weather.py` | Open-Meteo parsing, error handling, WMO code mapping |
 | `test_services_location.py` | ip-api.com parsing, static user map, fallback logic |
 | `test_tools.py` | Tool wrappers, error catch-and-return, ToolRuntime function call |
@@ -254,23 +322,28 @@ To connect a real user-profile service, edit `app/services/location.py` only.
 | [Open-Meteo Geocoding](https://geocoding-api.open-meteo.com) | City name → lat/lon | 10,000 req/day | No |
 | [Open-Meteo Forecast](https://api.open-meteo.com) | lat/lon → current weather | 10,000 req/day | No |
 | [ip-api.com](http://ip-api.com/json/) | IP → city | 45 req/min | No |
-| [Anthropic API](https://console.anthropic.com) | LLM inference | Pay per token | **Yes** |
+| [Anthropic API](https://console.anthropic.com) | LLM inference (default) | Pay per token | Yes |
+| [Ollama](https://ollama.com) | LLM inference (local) | Unlimited | No |
 
 ---
 
 ## Extending the Project
 
+**Use a different local model with Ollama:**
+→ `ollama pull <model>` then set `MODEL_NAME=<model>` in `.env`.
+
+**Add a new LLM provider** (e.g., Groq, Mistral):
+→ Set `MODEL_PROVIDER=groq` and `MODEL_NAME=llama-3.1-8b-instant` in `.env`.
+If the provider needs a custom kwarg (like Ollama's `base_url`), add one `if` branch in `app/agent.py`.
+
 **Swap the weather provider** (e.g., tomorrow.io, OpenWeatherMap):
 → Edit `app/services/weather.py`. `tools.py` and everything else stays the same.
 
-**Add a new user ID with a fixed location**:
+**Add a new user ID with a fixed location:**
 → Edit the `_STATIC_USERS` dict in `app/services/location.py`.
 
 **Add a new entry point** (e.g., Slack bot, webhook):
 → Create `entrypoints/slack.py`. Import `agent` from `app.agent` and `UserContext` from `app.schemas`.
 
-**Change the agent's personality**:
+**Change the agent's personality:**
 → Edit `app/prompts.py`.
-
-**Switch the LLM model**:
-→ Change `MODEL_NAME` in your `.env` file.
