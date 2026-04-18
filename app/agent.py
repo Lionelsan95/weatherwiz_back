@@ -9,8 +9,20 @@ from app.prompts import SYSTEM_PROMPT
 from app.tools import get_weather_for_location, get_user_location
 
 
+def _build_model():
+    extra = {}
+    if settings.model_provider == "ollama":
+        extra["base_url"] = settings.ollama_base_url
+    return init_chat_model(
+        settings.model_name,
+        model_provider=settings.model_provider,
+        temperature=0,
+        **extra,
+    )
+
+
 def build_agent():
-    model = init_chat_model(settings.model_name, temperature=0)
+    model = _build_model()
     checkpointer = InMemorySaver()
     return create_agent(
         model=model,
