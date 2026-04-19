@@ -1,5 +1,11 @@
 from unittest.mock import patch, MagicMock
+from langchain_core.messages import AIMessage
 
+from app.agent import extract_response, _STRUCTURED_OUTPUT_PROVIDERS
+from app.schemas import WeatherResponse
+
+
+# ── _build_model ──────────────────────────────────────────────────────────────
 
 def test_build_model_anthropic_no_extra_kwargs():
     with patch("app.agent.init_chat_model") as mock_init:
@@ -51,3 +57,50 @@ def test_build_model_openai_no_extra_kwargs():
                 model_provider="openai",
                 temperature=0,
             )
+
+
+# ── ToolStrategy activation ───────────────────────────────────────────────────
+
+def test_structured_output_providers_set():
+    assert "anthropic" in _STRUCTURED_OUTPUT_PROVIDERS
+    assert "openai" in _STRUCTURED_OUTPUT_PROVIDERS
+    assert "ollama" not in _STRUCTURED_OUTPUT_PROVIDERS
+
+
+# ── extract_response ──────────────────────────────────────────────────────────
+
+def test_extract_response_uses_structured_when_present():
+    structured = WeatherResponse(punny_response="Sun-believable!", weather_conditions="22°C")
+    raw = {"structured_response": structured, "messages": []}
+
+    result = extract_response(raw)
+
+    assert result is structured
+
+
+def test_extract_response_falls_back_to_last_message():
+    msg = AIMessage(content="It's rainy in Paris, très magnifique!")
+    raw = {"messages": [msg]}
+
+    result = extract_response(raw)
+
+    assert result.punny_response == "It's rainy in Paris, très magnifique!"
+    assert result.weather_conditions is None
+
+
+def test_extract_response_skips_empty_messages():
+    empty_msg = AIMessage(content="")
+    real_msg = AIMessage(content="Cloudy with a chance of puns.")
+    raw = {"messages": [real_msg, empty_msg]}
+
+    result = extract_response(raw)
+
+    assert result.punny_response == "Cloudy with a chance of puns."
+
+
+def test_extract_response_default_when_no_messages():
+    raw = {"messages": []}
+
+    result = extract_response(raw)
+
+    assert "couldn't" in result.punny_response

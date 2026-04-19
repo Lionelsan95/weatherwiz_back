@@ -1,7 +1,7 @@
 import uuid
 import click
 
-from app.agent import agent
+from app.agent import agent, extract_response
 from app.schemas import UserContext
 
 
@@ -29,7 +29,7 @@ def chat(user_id: str) -> None:
                 config=config,
                 context=context,
             )
-            result = response["structured_response"]
+            result = extract_response(response)
             click.echo(f"\n{click.style('Agent', bold=True)}: {result.punny_response}")
             if result.weather_conditions:
                 click.echo(f"{click.style('Conditions', dim=True)}: {result.weather_conditions}")

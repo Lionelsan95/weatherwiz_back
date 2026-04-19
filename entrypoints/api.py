@@ -2,7 +2,7 @@ import uuid
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from app.agent import agent
+from app.agent import agent, extract_response
 from app.schemas import UserContext
 
 app = FastAPI(title="Funny Weather Agent", version="0.1.0")
@@ -40,7 +40,7 @@ def chat(req: ChatRequest) -> ChatResponse:
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-    result = response["structured_response"]
+    result = extract_response(response)
     return ChatResponse(
         punny_response=result.punny_response,
         weather_conditions=result.weather_conditions,
