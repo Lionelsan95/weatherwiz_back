@@ -26,7 +26,7 @@ def chat(user_id: str) -> None:
         try:
             response = agent.invoke(
                 {"messages": [{"role": "user", "content": user_input}]},
-                config=config,
+                config={**config, "run_name": "weather-query", "metadata": {"user_id": user_id}},
                 context=context,
             )
             result = extract_response(response)

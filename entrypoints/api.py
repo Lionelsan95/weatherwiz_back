@@ -34,7 +34,7 @@ def chat(req: ChatRequest) -> ChatResponse:
     try:
         response = agent.invoke(
             {"messages": [{"role": "user", "content": req.message}]},
-            config=config,
+            config={**config, "run_name": "weather-query", "metadata": {"user_id": req.user_id}},
             context=context,
         )
     except Exception as e:
