@@ -1,8 +1,6 @@
 # Funny Weather Agent
 
-A production-ready AI agent that answers weather questions exclusively in puns.
-Built with LangChain, LangGraph, and a **swappable LLM** — run Claude in production,
-Ollama locally for free.
+A production-ready AI weather advisor agent built with LangChain, LangGraph, and a **swappable LLM** — run Claude in production, Ollama locally for free.
 
 ---
 
@@ -13,13 +11,15 @@ This project is a learning POC that demonstrates:
 - How to structure a **LangChain agent** project for real production use
 - How to separate **domain logic** (services) from **framework wiring** (agent) and **entry points** (CLI, API)
 - How to **swap the LLM provider** (Anthropic, Ollama, OpenAI…) with a single `.env` change, no code change
-- How to use **completely free, no-key APIs** (Open-Meteo, ip-api.com) in a real agent tool
+- How to use **completely free, no-key APIs** (Open-Meteo ecosystem, ip-api.com) in a real agent tool
 - How to write **tests for LangChain tools** without hitting real LLMs or APIs
 - How to design a **truly agentic system** — goal-driven prompt, rich tool docstrings, informative errors — so the model reasons and recovers rather than executing a fixed script
 
-The agent uses two tools: one to get the current weather for any city (via Open-Meteo),
-and one to resolve the user's location (via caller-supplied override or IP geolocation).
-It wraps every response in weather puns, because why not.
+The agent answers real decision-oriented questions like:
+- *"I want to visit Strasbourg this weekend. Which day looks better?"*
+- *"Can I go running this afternoon?"*
+- *"Should I take an umbrella today?"*
+- *"I'll be in Yaoundé for 3 days next month — what should I pack?"*
 
 ---
 
@@ -28,33 +28,73 @@ It wraps every response in weather puns, because why not.
 ```
 funny_weather_agent/
 ├── app/
-│   ├── config.py           # Settings loaded from .env (pydantic-settings)
-│   ├── schemas.py          # Pure dataclasses: UserContext, WeatherResponse
-│   ├── prompts.py          # SYSTEM_PROMPT — the agent's personality
-│   ├── tools.py            # @tool wrappers (thin, just call services)
-│   ├── agent.py            # LangChain / LangGraph wiring + provider routing
-│   └── services/
-│       ├── weather.py      # Fetches weather from Open-Meteo (free, no key)
-│       └── location.py     # Resolves user location (caller-supplied or ip-api.com)
+│   ├── config.py               # Settings loaded from .env (pydantic-settings)
+│   ├── schemas.py              # Pure dataclasses: UserContext, AgentResponse
+│   ├── prompts.py              # SYSTEM_PROMPT — goal-driven, no scripted rules
+│   ├── agent.py                # LangChain / LangGraph wiring + provider routing
+│   │
+│   ├── tools/                  # LangChain @tool adapters — one file per domain
+│   │   ├── __init__.py         # Exports ALL_TOOLS — the only list agent.py needs
+│   │   ├── datetime_.py        # get_current_datetime (stdlib, no API)
+│   │   ├── location.py         # get_user_location
+│   │   ├── weather.py          # get_weather_for_location, get_daily_forecast, get_hourly_forecast
+│   │   ├── air_quality.py      # get_air_quality
+│   │   ├── historical.py       # get_historical_weather
+│   │   └── marine.py           # get_marine_forecast
+│   │
+│   └── services/               # Pure Python + httpx — no framework, no LangChain
+│       ├── geocoding.py        # City name → lat/lon (shared by all Open-Meteo services)
+│       ├── weather.py          # Current conditions (Open-Meteo Forecast API)
+│       ├── forecast.py         # Daily (16-day) and hourly (48h) forecast
+│       ├── air_quality.py      # AQI, pollen, PM2.5, dust (Open-Meteo Air Quality API)
+│       ├── historical.py       # Historical archive (Open-Meteo Archive API)
+│       ├── marine.py           # Wave height, swell (Open-Meteo Marine API)
+│       └── location.py         # User location resolution (ip-api.com)
+│
 ├── entrypoints/
-│   ├── cli.py              # Interactive CLI (Click)
-│   └── api.py              # REST API (FastAPI)
+│   ├── cli.py                  # Interactive CLI (Click)
+│   └── api.py                  # REST API (FastAPI)
+│
 ├── tests/
-│   ├── test_agent_config.py    # LLM provider routing (anthropic / ollama / openai)
-│   ├── test_services_weather.py
-│   ├── test_services_location.py
+│   ├── test_agent_config.py
+│   ├── test_api.py
 │   ├── test_tools.py
-│   └── test_api.py
+│   ├── test_tools_datetime.py
+│   ├── test_services_weather.py
+│   ├── test_services_forecast.py
+│   ├── test_services_air_quality.py
+│   ├── test_services_historical.py
+│   ├── test_services_marine.py
+│   └── test_services_location.py
+│
 ├── .env.example
 ├── requirements.txt
 └── README.md
 ```
 
-**Key design rule:** one reason to change per file.
-- Switch LLM provider → change `.env` only
-- Change the weather provider → edit `services/weather.py` only
-- Tune the agent's tone → edit `prompts.py` only
-- Add a Slack entrypoint → add `entrypoints/slack.py` only
+**Key architectural rules:**
+- **Adding a tool = 2 files, never more** — create `app/services/X.py`, create `app/tools/X.py`, register in `app/tools/__init__.py`. `agent.py` and entrypoints never change.
+- **Services know nothing about LangChain** — pure Python, testable standalone with `respx`.
+- **Tools know nothing about business logic** — thin adapters: call service, catch exception, return an informative string.
+- **`agent.py` is blind to specific tools** — it only imports `ALL_TOOLS`.
+- **Geocoding is shared infrastructure** — all Open-Meteo services call `geocoding.py`, never duplicate the city lookup.
+
+---
+
+## Tools Available to the Agent
+
+| Tool | Source | What it does |
+|---|---|---|
+| `get_current_datetime` | Python stdlib | Returns today's date, time, day, and upcoming weekend dates — resolves relative expressions |
+| `get_user_location` | ip-api.com | Detects user's city from profile or public IP |
+| `get_weather_for_location` | Open-Meteo Forecast | Current conditions: temp, wind, sky |
+| `get_daily_forecast` | Open-Meteo Forecast | Day-by-day forecast up to 16 days |
+| `get_hourly_forecast` | Open-Meteo Forecast | Hour-by-hour breakdown up to 48h |
+| `get_air_quality` | Open-Meteo Air Quality | AQI, PM2.5, PM10, pollen, dust, UV |
+| `get_historical_weather` | Open-Meteo Archive | Past weather for any date range — proxy for seasonal planning |
+| `get_marine_forecast` | Open-Meteo Marine | Wave height, swell, wind waves for coastal cities |
+
+All APIs are **free and require no API key**.
 
 ---
 
@@ -67,6 +107,9 @@ funny_weather_agent/
 | Agent framework | LangChain 1.0+ / LangGraph 0.4+ |
 | Provider routing | `langchain.chat_models.init_chat_model` |
 | Weather data | [Open-Meteo](https://open-meteo.com) — free, no API key |
+| Air quality | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) — free, no API key |
+| Historical archive | [Open-Meteo Archive](https://open-meteo.com/en/docs/historical-weather-api) — free, no API key |
+| Marine forecast | [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api) — free, no API key |
 | IP geolocation | [ip-api.com](http://ip-api.com) — free, no API key |
 | HTTP client | httpx |
 | REST API | FastAPI + Uvicorn |
@@ -132,22 +175,14 @@ ANTHROPIC_API_KEY=sk-ant-...
 
 ### Ollama — fully local, no API key
 
-Install Ollama from [ollama.com](https://ollama.com), then pull the model you want:
-
 ```bash
 ollama pull llama3.2
-# or: ollama pull mistral, ollama pull qwen2.5, etc.
 ```
-
-Set your `.env`:
 
 ```env
 MODEL_PROVIDER=ollama
 MODEL_NAME=llama3.2
-# OLLAMA_BASE_URL=http://localhost:11434  ← this is the default, omit if unchanged
 ```
-
-Start the agent normally — it will connect to your local Ollama server.
 
 ### OpenAI
 
@@ -156,28 +191,6 @@ MODEL_PROVIDER=openai
 MODEL_NAME=gpt-4o
 OPENAI_API_KEY=sk-...
 ```
-
-### How it works
-
-LangChain's `init_chat_model` is the provider router. It accepts a `model_provider`
-parameter and routes to the correct integration package automatically:
-
-```python
-# app/agent.py — the only routing logic needed
-def _build_model():
-    extra = {}
-    if settings.model_provider == "ollama":
-        extra["base_url"] = settings.ollama_base_url  # only ollama needs this
-    return init_chat_model(
-        settings.model_name,
-        model_provider=settings.model_provider,
-        temperature=0,
-        **extra,
-    )
-```
-
-Adding a new provider (e.g., Groq, Mistral) = set `MODEL_PROVIDER` in `.env`.
-No code change needed unless the provider requires a non-standard kwarg like Ollama's `base_url`.
 
 ---
 
@@ -199,58 +212,49 @@ Options:
 Example session:
 
 ```
-Funny Weather Agent — type 'quit' to exit
+Weather Advisor Agent — type 'quit' to exit
 
-You: what's the weather like?
-Agent: It's a 'breeze'-y 22°C in Miami today — I'd say the forecast is sun-sational!
-Conditions: Miami, US: 22.0°C, mainly clear, wind 15.0 km/h
+You: I want to visit Strasbourg this weekend. Which day looks better?
+Agent: Based on the forecast, Saturday April 26 is significantly better:
+  14°C, partly cloudy, 20% rain probability, wind 12 km/h.
+  Sunday April 27 brings heavier rain (80% probability) and temperatures
+  dropping to 8°C. I'd recommend Saturday for your visit.
 
-You: what about Paris?
-Agent: Paris is giving us a 'drizzle' of romance at 14°C — très chic and très wet!
-Conditions: Paris, France: 14.2°C, light rain, wind 8.0 km/h
+You: Can I go running this afternoon in Lyon?
+Agent: Current conditions at 3pm in Lyon: 22°C, feels like 21°C, 5% rain
+  probability, wind 8 km/h, good visibility. Air quality AQI is 32 (Fair),
+  pollen levels low. Good conditions for a run — no concerns.
 
 You: quit
-Bye! Stay weather-wise!
+Bye!
 ```
 
 ### API (REST)
-
-Start the server:
 
 ```bash
 uvicorn entrypoints.api:app --reload
 ```
 
-The API is available at `http://localhost:8000`.
-
-**Endpoints:**
-
-| Method | Path | Description |
-|---|---|---|
-| GET | `/health` | Health check |
-| POST | `/chat` | Send a message to the agent |
-
 **POST /chat — request body:**
 
 ```json
 {
-  "message": "What's the weather in Tokyo?",
+  "message": "Should I take an umbrella today?",
   "user_id": "1",
-  "location": "Tokyo, JP",
+  "location": "Paris, FR",
   "thread_id": null
 }
 ```
 
-- `user_id`: identifies the user for context. Default: `"1"`.
-- `location`: *(optional)* explicit city to use, e.g. `"Paris, FR"`. Omit to auto-detect from the caller's public IP.
-- `thread_id`: pass back the value from a previous response to continue a conversation. Omit or set to `null` to start a new one.
+- `location`: *(optional)* explicit city, e.g. `"Paris, FR"`. Omit to auto-detect from IP.
+- `thread_id`: pass back from a previous response to continue the conversation.
 
 **POST /chat — response:**
 
 ```json
 {
-  "punny_response": "Tokyo is having a 'mist'-erious 18°C day — fog-tastic!",
-  "weather_conditions": "Tokyo, Japan: 18.3°C, foggy, wind 5.0 km/h",
+  "response": "There is a 75% chance of rain this afternoon in Paris, with precipitation expected between 2pm and 6pm. Yes, take an umbrella.",
+  "weather_conditions": null,
   "thread_id": "a3f1c2d4-..."
 }
 ```
@@ -261,61 +265,55 @@ The API is available at `http://localhost:8000`.
 
 ## Running Tests
 
-All tests are isolated — no real LLM calls, no real HTTP requests.
-
 ```bash
-ANTHROPIC_API_KEY=test pytest tests/ -v
+source .venv/bin/activate
+pytest tests/ -v
 ```
+
+All tests are isolated — no real LLM calls, no real HTTP requests (respx mocks all external APIs).
 
 **Test coverage by layer:**
 
 | File | What it tests |
 |---|---|
-| `test_agent_config.py` | Provider routing: Ollama gets `base_url`, others don't |
-| `test_services_weather.py` | Open-Meteo parsing, error handling, WMO code mapping |
-| `test_services_location.py` | ip-api.com parsing, explicit location override, fallback logic |
-| `test_tools.py` | Tool wrappers, error catch-and-return, ToolRuntime function call |
-| `test_api.py` | FastAPI endpoints, thread_id lifecycle, 500 on agent error |
-
-> **Note on `ToolRuntime` testing:** LangChain injects `ToolRuntime` at the framework level —
-> it cannot be passed via `tool.invoke()`. Tests for `get_user_location` call `tool.func()`
-> directly to bypass the framework and test the underlying logic.
-
----
-
-## Multi-turn Conversations
-
-The agent maintains conversation memory within a session using LangGraph's `InMemorySaver`.
-Memory is scoped to a `thread_id` and lives for the duration of the process (restarting the
-server resets all conversations).
-
-**CLI:** memory is automatic — each launch creates a new `thread_id` via `uuid4`.
-
-**API:** pass `thread_id` back in subsequent requests to continue the same conversation:
-
-```bash
-# Turn 1
-curl -X POST http://localhost:8000/chat \
-  -H "Content-Type: application/json" \
-  -d '{"message": "What is the weather in London?", "user_id": "1"}'
-# → { ..., "thread_id": "abc-123" }
-
-# Turn 2 — continue the same conversation
-curl -X POST http://localhost:8000/chat \
-  -H "Content-Type: application/json" \
-  -d '{"message": "And what about Paris?", "user_id": "1", "thread_id": "abc-123"}'
-```
+| `test_agent_config.py` | Provider routing, response extraction |
+| `test_api.py` | FastAPI endpoints, thread_id lifecycle |
+| `test_tools.py` | Weather tool wrappers and error handling |
+| `test_tools_datetime.py` | Datetime tool, weekend date resolution |
+| `test_services_weather.py` | Current weather fetch, WMO code mapping |
+| `test_services_forecast.py` | Daily and hourly forecast, day clamping |
+| `test_services_air_quality.py` | AQI, pollen, PM2.5 parsing |
+| `test_services_historical.py` | Archive fetch, date range |
+| `test_services_marine.py` | Wave height, swell parsing |
+| `test_services_location.py` | IP geolocation, explicit location override |
 
 ---
 
 ## User Location Resolution
 
-The `get_user_location` tool resolves a city for the current user using this priority:
+The `get_user_location` tool resolves a city using this priority:
 
-1. **Caller-supplied location** — pass `location` in the API request body or `--location` on the CLI. Used as-is, no network call.
-2. **IP geolocation fallback** — when no location is provided, calls `ip-api.com` to detect the city from the caller's public IP.
+1. **Caller-supplied location** — pass `location` in the API request or `--location` on the CLI. Used as-is, no network call.
+2. **IP geolocation fallback** — calls `ip-api.com` to detect city from the caller's public IP.
 
-To connect a real user-profile service, edit `app/services/location.py` only.
+---
+
+## Multi-turn Conversations
+
+The agent maintains conversation memory within a session using LangGraph's `InMemorySaver`. Memory is scoped to a `thread_id` and lives for the duration of the process.
+
+```bash
+# Turn 1
+curl -X POST http://localhost:8000/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Which day should I visit Strasbourg this weekend?", "user_id": "1"}'
+# → { ..., "thread_id": "abc-123" }
+
+# Turn 2 — continue the conversation
+curl -X POST http://localhost:8000/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "What should I pack for that day?", "user_id": "1", "thread_id": "abc-123"}'
+```
 
 ---
 
@@ -323,8 +321,11 @@ To connect a real user-profile service, edit `app/services/location.py` only.
 
 | API | Usage | Limits | Key required |
 |---|---|---|---|
+| [Open-Meteo Forecast](https://api.open-meteo.com) | Current + daily + hourly weather | 10,000 req/day | No |
+| [Open-Meteo Air Quality](https://air-quality-api.open-meteo.com) | AQI, pollen, dust | 10,000 req/day | No |
+| [Open-Meteo Archive](https://archive-api.open-meteo.com) | Historical weather | 10,000 req/day | No |
+| [Open-Meteo Marine](https://marine-api.open-meteo.com) | Wave / swell forecast | 10,000 req/day | No |
 | [Open-Meteo Geocoding](https://geocoding-api.open-meteo.com) | City name → lat/lon | 10,000 req/day | No |
-| [Open-Meteo Forecast](https://api.open-meteo.com) | lat/lon → current weather | 10,000 req/day | No |
 | [ip-api.com](http://ip-api.com/json/) | IP → city | 45 req/min | No |
 | [Anthropic API](https://console.anthropic.com) | LLM inference (default) | Pay per token | Yes |
 | [Ollama](https://ollama.com) | LLM inference (local) | Unlimited | No |
@@ -333,21 +334,21 @@ To connect a real user-profile service, edit `app/services/location.py` only.
 
 ## Extending the Project
 
-**Use a different local model with Ollama:**
-→ `ollama pull <model>` then set `MODEL_NAME=<model>` in `.env`.
+**Add a new tool:**
+1. Create `app/services/new_service.py` (pure Python + httpx)
+2. Create `app/tools/new_tool.py` (thin `@tool` wrapper)
+3. Add it to `ALL_TOOLS` in `app/tools/__init__.py`
 
-**Add a new LLM provider** (e.g., Groq, Mistral):
-→ Set `MODEL_PROVIDER=groq` and `MODEL_NAME=llama-3.1-8b-instant` in `.env`.
-If the provider needs a custom kwarg (like Ollama's `base_url`), add one `if` branch in `app/agent.py`.
-
-**Swap the weather provider** (e.g., tomorrow.io, OpenWeatherMap):
-→ Edit `app/services/weather.py`. `tools.py` and everything else stays the same.
+`agent.py`, `entrypoints/`, and `config.py` require zero changes.
 
 **Fix a user's location without touching code:**
-→ Pass `"location": "City, Country"` in the API request body or `--location "City, Country"` on the CLI.
+→ Pass `"location": "City, Country"` in the API request or `--location "City, Country"` on the CLI.
 
-**Add a new entry point** (e.g., Slack bot, webhook):
+**Swap the weather provider:**
+→ Edit `app/services/weather.py` only. Tools and agent stay unchanged.
+
+**Add a new LLM provider:**
+→ Set `MODEL_PROVIDER` and `MODEL_NAME` in `.env`. If the provider needs a custom kwarg (like Ollama's `base_url`), add one `if` branch in `app/agent.py`.
+
+**Add a new entrypoint (e.g., Slack bot):**
 → Create `entrypoints/slack.py`. Import `agent` from `app.agent` and `UserContext` from `app.schemas`.
-
-**Change the agent's personality:**
-→ Edit `app/prompts.py`.
