@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from app.agent import agent, extract_response
-from app.schemas import UserContext
+from app.schemas import UserContext, AgentResponse
 
 app = FastAPI(title="Funny Weather Agent", version="0.1.0")
 
@@ -16,7 +16,7 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    punny_response: str
+    response: str
     weather_conditions: str | None
     thread_id: str
 
@@ -43,7 +43,7 @@ def chat(req: ChatRequest) -> ChatResponse:
 
     result = extract_response(response)
     return ChatResponse(
-        punny_response=result.punny_response,
+        response=result.response,
         weather_conditions=result.weather_conditions,
         thread_id=thread_id,
     )

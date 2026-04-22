@@ -8,6 +8,6 @@ class UserContext:
 
 
 @dataclass
-class WeatherResponse:
-    punny_response: str
+class AgentResponse:
+    response: str
     weather_conditions: str | None = None

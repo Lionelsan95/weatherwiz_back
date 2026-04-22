@@ -2,7 +2,7 @@ from unittest.mock import patch, MagicMock
 from langchain_core.messages import AIMessage
 
 from app.agent import extract_response, _STRUCTURED_OUTPUT_PROVIDERS
-from app.schemas import WeatherResponse
+from app.schemas import AgentResponse
 
 
 # ── _build_model ──────────────────────────────────────────────────────────────
@@ -70,7 +70,7 @@ def test_structured_output_providers_set():
 # ── extract_response ──────────────────────────────────────────────────────────
 
 def test_extract_response_uses_structured_when_present():
-    structured = WeatherResponse(punny_response="Sun-believable!", weather_conditions="22°C")
+    structured = AgentResponse(response="Looks clear today.", weather_conditions="22°C")
     raw = {"structured_response": structured, "messages": []}
 
     result = extract_response(raw)
@@ -84,7 +84,7 @@ def test_extract_response_falls_back_to_last_message():
 
     result = extract_response(raw)
 
-    assert result.punny_response == "It's rainy in Paris, très magnifique!"
+    assert result.response == "It's rainy in Paris, très magnifique!"
     assert result.weather_conditions is None
 
 
@@ -95,7 +95,7 @@ def test_extract_response_skips_empty_messages():
 
     result = extract_response(raw)
 
-    assert result.punny_response == "Cloudy with a chance of puns."
+    assert result.response == "Cloudy with a chance of puns."
 
 
 def test_extract_response_default_when_no_messages():
@@ -103,4 +103,4 @@ def test_extract_response_default_when_no_messages():
 
     result = extract_response(raw)
 
-    assert "couldn't" in result.punny_response
+    assert "couldn't" in result.response

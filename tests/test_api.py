@@ -3,7 +3,7 @@ from unittest.mock import patch, MagicMock
 from fastapi.testclient import TestClient
 
 from entrypoints.api import app
-from app.schemas import WeatherResponse
+from app.schemas import AgentResponse
 
 client = TestClient(app)
 
@@ -15,7 +15,7 @@ def test_health():
 
 
 def _mock_agent_response(punny: str, conditions: str | None = None):
-    result = WeatherResponse(punny_response=punny, weather_conditions=conditions)
+    result = AgentResponse(response=punny, weather_conditions=conditions)
     return {"structured_response": result}
 
 
@@ -28,7 +28,7 @@ def test_chat_returns_response():
 
     assert resp.status_code == 200
     body = resp.json()
-    assert "rein" in body["punny_response"]
+    assert "rein" in body["response"]
     assert body["weather_conditions"] == "London, UK: 12.0°C, light rain"
     assert "thread_id" in body
 

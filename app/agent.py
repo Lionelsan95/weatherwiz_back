@@ -4,7 +4,7 @@ from langchain.agents.structured_output import ToolStrategy
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.config import settings
-from app.schemas import UserContext, WeatherResponse
+from app.schemas import UserContext, AgentResponse
 from app.prompts import SYSTEM_PROMPT
 from app.tools import ALL_TOOLS
 
@@ -30,7 +30,7 @@ def build_agent():
     model = _build_model()
     checkpointer = InMemorySaver()
     response_fmt = (
-        ToolStrategy(WeatherResponse)
+        ToolStrategy(AgentResponse)
         if settings.model_provider in _STRUCTURED_OUTPUT_PROVIDERS
         else None
     )
@@ -44,8 +44,8 @@ def build_agent():
     )
 
 
-def extract_response(raw: dict) -> WeatherResponse:
-    """Extract a WeatherResponse from the agent's raw output dict.
+def extract_response(raw: dict) -> AgentResponse:
+    """Extract an AgentResponse from the agent's raw output dict.
 
     When ToolStrategy is active (Anthropic, OpenAI) the result lands in
     raw['structured_response']. For other providers (Ollama, …) the agent
@@ -60,7 +60,7 @@ def extract_response(raw: dict) -> WeatherResponse:
         (m.content for m in reversed(messages) if getattr(m, "content", None)),
         "Sorry, I couldn't get a response.",
     )
-    return WeatherResponse(punny_response=last_text)
+    return AgentResponse(response=last_text)
 
 
 agent = build_agent()

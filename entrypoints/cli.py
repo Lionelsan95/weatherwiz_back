@@ -31,7 +31,7 @@ def chat(user_id: str, location: str | None) -> None:
                 context=context,
             )
             result = extract_response(response)
-            click.echo(f"\n{click.style('Agent', bold=True)}: {result.punny_response}")
+            click.echo(f"\n{click.style('Agent', bold=True)}: {result.response}")
             if result.weather_conditions:
                 click.echo(f"{click.style('Conditions', dim=True)}: {result.weather_conditions}")
             click.echo()
