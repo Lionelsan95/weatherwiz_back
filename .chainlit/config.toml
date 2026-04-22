@@ -1,0 +1,24 @@
+[project]
+# Telemetry is disabled — no data sent to Chainlit servers
+enable_telemetry = false
+
+[UI]
+name = "WeatherWiz"
+description = "Your AI weather advisor — forecasts, activity planning, and packing advice."
+
+# Show tool calls as collapsible steps; hide internal LangGraph chain noise
+cot = "tool_call"
+
+# Messages collapsed by default for a cleaner chat view
+default_expand_messages = false
+
+# Bot avatar label shown next to agent messages
+default_avatar = "🌤️"
+
+[features]
+# File upload not needed for a weather advisor
+spontaneous_file_upload.enabled = false
+audio.enabled = false
+
+[meta]
+generated_by = "1.0.0"

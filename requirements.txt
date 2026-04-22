@@ -11,8 +11,8 @@ httpx>=0.27.0
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 
-# CLI entrypoint
-click>=8.1.0
+# Chat UI entrypoint
+chainlit>=2.11.1
 
 # Settings / env management
 pydantic-settings>=2.5.0
