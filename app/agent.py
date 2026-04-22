@@ -6,7 +6,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from app.config import settings
 from app.schemas import UserContext, WeatherResponse
 from app.prompts import SYSTEM_PROMPT
-from app.tools import get_weather_for_location, get_user_location
+from app.tools import ALL_TOOLS
 
 # Providers whose models reliably implement the ToolStrategy trick
 # (structured output via artificial tool-call). Ollama local models
@@ -37,7 +37,7 @@ def build_agent():
     return create_agent(
         model=model,
         system_prompt=SYSTEM_PROMPT,
-        tools=[get_user_location, get_weather_for_location],
+        tools=ALL_TOOLS,
         context_schema=UserContext,
         response_format=response_fmt,
         checkpointer=checkpointer,

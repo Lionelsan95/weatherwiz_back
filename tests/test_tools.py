@@ -3,7 +3,8 @@ import respx
 import httpx
 from unittest.mock import patch
 
-from app.tools import get_weather_for_location, get_user_location
+from app.tools.weather import get_weather_for_location
+from app.tools.location import get_user_location
 from app.services.geocoding import _GEO_URL
 from app.services.weather import _FORECAST_URL
 from app.services.location import _IP_API_URL
@@ -50,7 +51,7 @@ def test_get_weather_for_location_service_error():
 def test_get_user_location_underlying_function_calls_service():
     # ToolRuntime is injected by the agent framework and cannot be tested
     # via tool.invoke(). We test the underlying function directly.
-    with patch("app.tools.fetch_location_by_user_id", return_value="Miami, US") as mock:
+    with patch("app.tools.location.fetch_location_by_user_id", return_value="Miami, US") as mock:
         class FakeContext:
             user_id = "1"
             location = None
@@ -63,7 +64,7 @@ def test_get_user_location_underlying_function_calls_service():
 
 
 def test_get_user_location_handles_service_error():
-    with patch("app.tools.fetch_location_by_user_id", side_effect=RuntimeError("timeout")):
+    with patch("app.tools.location.fetch_location_by_user_id", side_effect=RuntimeError("timeout")):
         class FakeContext:
             user_id = "1"
             location = None
