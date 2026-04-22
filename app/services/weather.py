@@ -1,6 +1,7 @@
 import httpx
 
-_GEO_URL = "https://geocoding-api.open-meteo.com/v1/search"
+from app.services.geocoding import resolve_city
+
 _FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 
 _WMO_CODES = {
@@ -21,38 +22,23 @@ def fetch_weather(city: str) -> str:
     Raises ValueError if city is not found.
     Raises httpx.HTTPError on network issues.
     """
-    geo_resp = httpx.get(
-        _GEO_URL,
-        params={"name": city, "count": 1, "language": "en", "format": "json"},
-        timeout=10,
-    )
-    geo_resp.raise_for_status()
-    geo_data = geo_resp.json()
+    geo = resolve_city(city)
 
-    results = geo_data.get("results")
-    if not results:
-        raise ValueError(f"City not found: {city}")
-
-    loc = results[0]
-    lat, lon = loc["latitude"], loc["longitude"]
-    name = loc.get("name", city)
-    country = loc.get("country", "")
-
-    forecast_resp = httpx.get(
+    resp = httpx.get(
         _FORECAST_URL,
         params={
-            "latitude": lat,
-            "longitude": lon,
+            "latitude": geo.lat,
+            "longitude": geo.lon,
             "current_weather": True,
             "wind_speed_unit": "kmh",
         },
         timeout=10,
     )
-    forecast_resp.raise_for_status()
-    cw = forecast_resp.json()["current_weather"]
+    resp.raise_for_status()
+    cw = resp.json()["current_weather"]
 
     condition = _WMO_CODES.get(cw["weathercode"], "unknown conditions")
     return (
-        f"{name}, {country}: {cw['temperature']}°C, {condition}, "
+        f"{geo.name}, {geo.country}: {cw['temperature']}°C, {condition}, "
         f"wind {cw['windspeed']} km/h"
     )

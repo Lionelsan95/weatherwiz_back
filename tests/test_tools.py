@@ -4,7 +4,8 @@ import httpx
 from unittest.mock import patch
 
 from app.tools import get_weather_for_location, get_user_location
-from app.services.weather import _GEO_URL, _FORECAST_URL
+from app.services.geocoding import _GEO_URL
+from app.services.weather import _FORECAST_URL
 from app.services.location import _IP_API_URL
 
 

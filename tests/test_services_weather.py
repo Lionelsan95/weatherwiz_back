@@ -2,7 +2,8 @@ import pytest
 import respx
 import httpx
 
-from app.services.weather import fetch_weather, _GEO_URL, _FORECAST_URL
+from app.services.geocoding import _GEO_URL
+from app.services.weather import fetch_weather, _FORECAST_URL
 
 
 GEO_SUCCESS = {
