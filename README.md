@@ -15,9 +15,10 @@ This project is a learning POC that demonstrates:
 - How to **swap the LLM provider** (Anthropic, Ollama, OpenAI…) with a single `.env` change, no code change
 - How to use **completely free, no-key APIs** (Open-Meteo, ip-api.com) in a real agent tool
 - How to write **tests for LangChain tools** without hitting real LLMs or APIs
+- How to design a **truly agentic system** — goal-driven prompt, rich tool docstrings, informative errors — so the model reasons and recovers rather than executing a fixed script
 
 The agent uses two tools: one to get the current weather for any city (via Open-Meteo),
-and one to resolve the user's location (via a static map with IP geolocation fallback).
+and one to resolve the user's location (via caller-supplied override or IP geolocation).
 It wraps every response in weather puns, because why not.
 
 ---
@@ -34,7 +35,7 @@ funny_weather_agent/
 │   ├── agent.py            # LangChain / LangGraph wiring + provider routing
 │   └── services/
 │       ├── weather.py      # Fetches weather from Open-Meteo (free, no key)
-│       └── location.py     # Resolves user location (static map + ip-api.com)
+│       └── location.py     # Resolves user location (caller-supplied or ip-api.com)
 ├── entrypoints/
 │   ├── cli.py              # Interactive CLI (Click)
 │   └── api.py              # REST API (FastAPI)
@@ -191,7 +192,8 @@ python -m entrypoints.cli
 Options:
 
 ```
---user-id TEXT  User ID for location resolution (default: 1)
+--user-id TEXT   User ID for context (default: 1)
+--location TEXT  Override location, e.g. "Paris, FR". Omit to auto-detect via IP.
 ```
 
 Example session:
@@ -234,11 +236,13 @@ The API is available at `http://localhost:8000`.
 {
   "message": "What's the weather in Tokyo?",
   "user_id": "1",
+  "location": "Tokyo, JP",
   "thread_id": null
 }
 ```
 
-- `user_id`: identifies the user (used for location lookup). Default: `"1"`.
+- `user_id`: identifies the user for context. Default: `"1"`.
+- `location`: *(optional)* explicit city to use, e.g. `"Paris, FR"`. Omit to auto-detect from the caller's public IP.
 - `thread_id`: pass back the value from a previous response to continue a conversation. Omit or set to `null` to start a new one.
 
 **POST /chat — response:**
@@ -269,7 +273,7 @@ ANTHROPIC_API_KEY=test pytest tests/ -v
 |---|---|
 | `test_agent_config.py` | Provider routing: Ollama gets `base_url`, others don't |
 | `test_services_weather.py` | Open-Meteo parsing, error handling, WMO code mapping |
-| `test_services_location.py` | ip-api.com parsing, static user map, fallback logic |
+| `test_services_location.py` | ip-api.com parsing, explicit location override, fallback logic |
 | `test_tools.py` | Tool wrappers, error catch-and-return, ToolRuntime function call |
 | `test_api.py` | FastAPI endpoints, thread_id lifecycle, 500 on agent error |
 
@@ -306,10 +310,10 @@ curl -X POST http://localhost:8000/chat \
 
 ## User Location Resolution
 
-The `get_user_location` tool resolves a `user_id` to a city using this priority:
+The `get_user_location` tool resolves a city for the current user using this priority:
 
-1. **Static map** — `"1"` → Miami, `"2"` → San Francisco
-2. **IP geolocation fallback** — for unknown user IDs, calls `ip-api.com`
+1. **Caller-supplied location** — pass `location` in the API request body or `--location` on the CLI. Used as-is, no network call.
+2. **IP geolocation fallback** — when no location is provided, calls `ip-api.com` to detect the city from the caller's public IP.
 
 To connect a real user-profile service, edit `app/services/location.py` only.
 
@@ -339,8 +343,8 @@ If the provider needs a custom kwarg (like Ollama's `base_url`), add one `if` br
 **Swap the weather provider** (e.g., tomorrow.io, OpenWeatherMap):
 → Edit `app/services/weather.py`. `tools.py` and everything else stays the same.
 
-**Add a new user ID with a fixed location:**
-→ Edit the `_STATIC_USERS` dict in `app/services/location.py`.
+**Fix a user's location without touching code:**
+→ Pass `"location": "City, Country"` in the API request body or `--location "City, Country"` on the CLI.
 
 **Add a new entry point** (e.g., Slack bot, webhook):
 → Create `entrypoints/slack.py`. Import `agent` from `app.agent` and `UserContext` from `app.schemas`.
