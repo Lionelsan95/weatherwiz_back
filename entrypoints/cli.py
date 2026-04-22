@@ -7,11 +7,12 @@ from app.schemas import UserContext
 
 @click.command()
 @click.option("--user-id", default="1", show_default=True, help="User ID for location resolution")
-def chat(user_id: str) -> None:
+@click.option("--location", default=None, help="Override location (e.g. 'Paris, FR'). Defaults to IP geolocation.")
+def chat(user_id: str, location: str | None) -> None:
     """Start an interactive session with the funny weather agent."""
     thread_id = str(uuid.uuid4())
     config = {"configurable": {"thread_id": thread_id}}
-    context = UserContext(user_id=user_id)
+    context = UserContext(user_id=user_id, location=location)
 
     click.echo(click.style("Funny Weather Agent", bold=True) + " — type 'quit' to exit\n")
 

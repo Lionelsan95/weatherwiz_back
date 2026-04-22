@@ -20,6 +20,6 @@ def get_weather_for_location(city: str) -> str:
 def get_user_location(runtime: ToolRuntime[UserContext]) -> str:
     """Get the user's current location based on their profile."""
     try:
-        return fetch_location_by_user_id(runtime.context.user_id)
+        return fetch_location_by_user_id(runtime.context.user_id, runtime.context.location)
     except Exception as e:
         return f"Location service unavailable: {e}"

@@ -22,16 +22,11 @@ def fetch_location_by_ip() -> str:
     return f"{city}, {country}"
 
 
-def fetch_location_by_user_id(user_id: str) -> str:
-    """Resolve a user_id to a location.
+def fetch_location_by_user_id(user_id: str, location: str | None = None) -> str:
+    """Resolve a location for the given user.
 
-    Placeholder: extend this to hit a real user-profile service.
-    Falls back to IP geolocation for unknown user IDs.
+    Uses the caller-supplied location when provided; falls back to IP geolocation.
     """
-    _STATIC_USERS = {
-        "1": "Miami, US",
-        "2": "San Francisco, US",
-    }
-    if user_id in _STATIC_USERS:
-        return _STATIC_USERS[user_id]
+    if location:
+        return location
     return fetch_location_by_ip()

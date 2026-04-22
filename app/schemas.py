@@ -4,6 +4,7 @@ from dataclasses import dataclass
 @dataclass
 class UserContext:
     user_id: str
+    location: str | None = None
 
 
 @dataclass

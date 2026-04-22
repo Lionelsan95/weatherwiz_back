@@ -11,6 +11,7 @@ app = FastAPI(title="Funny Weather Agent", version="0.1.0")
 class ChatRequest(BaseModel):
     message: str
     user_id: str = "1"
+    location: str | None = None
     thread_id: str | None = None
 
 
@@ -29,7 +30,7 @@ def health() -> dict:
 def chat(req: ChatRequest) -> ChatResponse:
     thread_id = req.thread_id or str(uuid.uuid4())
     config = {"configurable": {"thread_id": thread_id}}
-    context = UserContext(user_id=req.user_id)
+    context = UserContext(user_id=req.user_id, location=req.location)
 
     try:
         response = agent.invoke(
