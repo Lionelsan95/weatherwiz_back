@@ -1,3 +1,10 @@
+import sys
+from pathlib import Path
+
+# Chainlit loads this file directly without adding the project root to sys.path.
+# This line ensures `app` is importable regardless of where the command is run from.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import chainlit as cl
 from langchain_core.messages import HumanMessage, AIMessageChunk
 
