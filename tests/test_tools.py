@@ -34,7 +34,7 @@ def test_get_weather_for_location_city_not_found():
 
     result = get_weather_for_location.invoke({"city": "Nowhere"})
 
-    assert "couldn't find that city" in result
+    assert "not found" in result
 
 
 @respx.mock
@@ -52,11 +52,12 @@ def test_get_user_location_underlying_function_calls_service():
     with patch("app.tools.fetch_location_by_user_id", return_value="Miami, US") as mock:
         class FakeContext:
             user_id = "1"
+            location = None
         class FakeRuntime:
             context = FakeContext()
 
         result = get_user_location.func(runtime=FakeRuntime())
-        mock.assert_called_once_with("1")
+        mock.assert_called_once_with("1", None)
         assert result == "Miami, US"
 
 
@@ -64,8 +65,9 @@ def test_get_user_location_handles_service_error():
     with patch("app.tools.fetch_location_by_user_id", side_effect=RuntimeError("timeout")):
         class FakeContext:
             user_id = "1"
+            location = None
         class FakeRuntime:
             context = FakeContext()
 
         result = get_user_location.func(runtime=FakeRuntime())
-        assert "unavailable" in result
+        assert "detection failed" in result

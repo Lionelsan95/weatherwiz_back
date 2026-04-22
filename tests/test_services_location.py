@@ -35,9 +35,9 @@ def test_fetch_location_by_ip_raises_on_http_error():
         fetch_location_by_ip()
 
 
-def test_fetch_location_by_user_id_known_users():
-    assert fetch_location_by_user_id("1") == "Miami, US"
-    assert fetch_location_by_user_id("2") == "San Francisco, US"
+def test_fetch_location_by_user_id_uses_supplied_location():
+    assert fetch_location_by_user_id("1", location="Miami, US") == "Miami, US"
+    assert fetch_location_by_user_id("any", location="Tokyo, Japan") == "Tokyo, Japan"
 
 
 @respx.mock
