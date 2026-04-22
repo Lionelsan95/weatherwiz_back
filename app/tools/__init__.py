@@ -1,7 +1,9 @@
 from app.tools.location import get_user_location
-from app.tools.weather import get_weather_for_location
+from app.tools.weather import get_weather_for_location, get_daily_forecast, get_hourly_forecast
 
 ALL_TOOLS = [
     get_user_location,
     get_weather_for_location,
+    get_daily_forecast,
+    get_hourly_forecast,
 ]
