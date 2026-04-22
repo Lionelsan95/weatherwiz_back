@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # LangSmith tracing (optional — leave blank to disable)
     langchain_tracing_v2: bool = False
     langchain_api_key: str = ""
-    langchain_project: str = "funny-weather-agent"
+    langchain_project: str = "weatherwiz"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 

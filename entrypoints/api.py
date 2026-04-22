@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from app.agent import agent, extract_response
 from app.schemas import UserContext, AgentResponse
 
-app = FastAPI(title="Funny Weather Agent", version="0.1.0")
+app = FastAPI(title="WeatherWiz API", version="1.0.0")
 
 
 class ChatRequest(BaseModel):

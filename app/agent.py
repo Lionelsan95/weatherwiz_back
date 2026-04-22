@@ -26,12 +26,19 @@ def _build_model():
     )
 
 
-def build_agent():
+def build_agent(use_structured_output: bool = True):
+    """Build and return a WeatherWiz agent instance.
+
+    use_structured_output=True  — used by the API (invoke, structured AgentResponse).
+    use_structured_output=False — used by the Chainlit UI (astream, plain text tokens).
+    ToolStrategy emits the answer as a tool-call payload, which breaks token streaming,
+    so streaming entrypoints must opt out.
+    """
     model = _build_model()
     checkpointer = InMemorySaver()
     response_fmt = (
         ToolStrategy(AgentResponse)
-        if settings.model_provider in _STRUCTURED_OUTPUT_PROVIDERS
+        if use_structured_output and settings.model_provider in _STRUCTURED_OUTPUT_PROVIDERS
         else None
     )
     return create_agent(
