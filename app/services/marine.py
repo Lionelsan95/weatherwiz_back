@@ -1,0 +1,58 @@
+import httpx
+
+from app.services.geocoding import resolve_city
+
+_MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
+
+
+def fetch_marine_forecast(city: str, days: int = 3) -> str:
+    """Return a marine forecast (waves, swell) for a coastal city.
+
+    Best used for cities near the coast. Inland cities will return data but
+    values may not be meaningful.
+    Raises ValueError if city not found.
+    Raises httpx.HTTPError on network issues.
+    """
+    days = min(max(days, 1), 7)
+    geo = resolve_city(city)
+
+    resp = httpx.get(
+        _MARINE_URL,
+        params={
+            "latitude": geo.lat,
+            "longitude": geo.lon,
+            "daily": (
+                "wave_height_max,wave_direction_dominant,wave_period_max,"
+                "wind_wave_height_max,swell_wave_height_max,swell_wave_direction_dominant"
+            ),
+            "forecast_days": days,
+            "timezone": geo.timezone,
+        },
+        timeout=10,
+    )
+    resp.raise_for_status()
+    daily = resp.json().get("daily", {})
+    dates = daily.get("time", [])
+
+    if not dates:
+        return f"No marine data available for {geo.name}, {geo.country}."
+
+    lines = [f"Marine forecast for {geo.name}, {geo.country} ({days} days):"]
+    for i, date in enumerate(dates):
+        wave_h = daily["wave_height_max"][i]
+        wave_dir = daily["wave_direction_dominant"][i]
+        wave_p = daily["wave_period_max"][i]
+        wind_wave = daily["wind_wave_height_max"][i]
+        swell_h = daily["swell_wave_height_max"][i]
+        swell_dir = daily["swell_wave_direction_dominant"][i]
+
+        def fmt(v, unit=""):
+            return f"{v}{unit}" if v is not None else "N/A"
+
+        lines.append(
+            f"  {date}: wave {fmt(wave_h, 'm')} / {fmt(wave_dir, '°')} / period {fmt(wave_p, 's')}, "
+            f"wind wave {fmt(wind_wave, 'm')}, "
+            f"swell {fmt(swell_h, 'm')} / {fmt(swell_dir, '°')}"
+        )
+
+    return "\n".join(lines)
