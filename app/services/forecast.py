@@ -1,18 +1,9 @@
 import httpx
 
 from app.services.geocoding import resolve_city
+from app.services.wmo import WMO_CODES
 
 _FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
-
-_WMO_CODES = {
-    0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast",
-    45: "foggy", 48: "icy fog",
-    51: "light drizzle", 53: "drizzle", 55: "heavy drizzle",
-    61: "light rain", 63: "rain", 65: "heavy rain",
-    71: "light snow", 73: "snow", 75: "heavy snow",
-    80: "rain showers", 81: "showers", 82: "violent showers",
-    95: "thunderstorm", 96: "thunderstorm with hail",
-}
 
 
 def fetch_daily_forecast(city: str, days: int = 7) -> str:
@@ -46,7 +37,7 @@ def fetch_daily_forecast(city: str, days: int = 7) -> str:
     lines = [f"Daily forecast for {geo.name}, {geo.country} ({days} days):"]
     for i, date in enumerate(daily["time"]):
         code = daily["weathercode"][i]
-        condition = _WMO_CODES.get(code, "unknown conditions")
+        condition = WMO_CODES.get(code, "unknown conditions")
         t_max = daily["temperature_2m_max"][i]
         t_min = daily["temperature_2m_min"][i]
         rain_prob = daily["precipitation_probability_max"][i]
@@ -94,7 +85,7 @@ def fetch_hourly_forecast(city: str, hours: int = 24) -> str:
     lines = [f"Hourly forecast for {geo.name}, {geo.country} (next {hours}h):"]
     for i, ts in enumerate(hourly["time"][:hours]):
         code = hourly["weathercode"][i]
-        condition = _WMO_CODES.get(code, "unknown")
+        condition = WMO_CODES.get(code, "unknown")
         temp = hourly["temperature_2m"][i]
         feels = hourly["apparent_temperature"][i]
         rain_prob = hourly["precipitation_probability"][i]

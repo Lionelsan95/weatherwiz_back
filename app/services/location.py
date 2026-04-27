@@ -1,6 +1,6 @@
 import httpx
 
-_IP_API_URL = "http://ip-api.com/json/"
+_IP_API_URL = "https://ip-api.com/json/"
 
 
 def fetch_location_by_ip() -> str:

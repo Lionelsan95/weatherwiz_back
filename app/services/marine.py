@@ -37,6 +37,9 @@ def fetch_marine_forecast(city: str, days: int = 3) -> str:
     if not dates:
         return f"No marine data available for {geo.name}, {geo.country}."
 
+    def _fmt(v: object, unit: str = "") -> str:
+        return f"{v}{unit}" if v is not None else "N/A"
+
     lines = [f"Marine forecast for {geo.name}, {geo.country} ({days} days):"]
     for i, date in enumerate(dates):
         wave_h = daily["wave_height_max"][i]
@@ -46,13 +49,10 @@ def fetch_marine_forecast(city: str, days: int = 3) -> str:
         swell_h = daily["swell_wave_height_max"][i]
         swell_dir = daily["swell_wave_direction_dominant"][i]
 
-        def fmt(v, unit=""):
-            return f"{v}{unit}" if v is not None else "N/A"
-
         lines.append(
-            f"  {date}: wave {fmt(wave_h, 'm')} / {fmt(wave_dir, '°')} / period {fmt(wave_p, 's')}, "
-            f"wind wave {fmt(wind_wave, 'm')}, "
-            f"swell {fmt(swell_h, 'm')} / {fmt(swell_dir, '°')}"
+            f"  {date}: wave {_fmt(wave_h, 'm')} / {_fmt(wave_dir, '°')} / period {_fmt(wave_p, 's')}, "
+            f"wind wave {_fmt(wind_wave, 'm')}, "
+            f"swell {_fmt(swell_h, 'm')} / {_fmt(swell_dir, '°')}"
         )
 
     return "\n".join(lines)

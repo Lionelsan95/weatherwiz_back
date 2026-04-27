@@ -1,18 +1,9 @@
 import httpx
 
 from app.services.geocoding import resolve_city
+from app.services.wmo import WMO_CODES
 
 _ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
-
-_WMO_CODES = {
-    0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast",
-    45: "foggy", 48: "icy fog",
-    51: "light drizzle", 53: "drizzle", 55: "heavy drizzle",
-    61: "light rain", 63: "rain", 65: "heavy rain",
-    71: "light snow", 73: "snow", 75: "heavy snow",
-    80: "rain showers", 81: "showers", 82: "violent showers",
-    95: "thunderstorm", 96: "thunderstorm with hail",
-}
 
 
 def fetch_historical_weather(city: str, start_date: str, end_date: str) -> str:
@@ -51,7 +42,7 @@ def fetch_historical_weather(city: str, start_date: str, end_date: str) -> str:
     lines = [f"Historical weather for {geo.name}, {geo.country} ({start_date} → {end_date}):"]
     for i, date in enumerate(dates):
         code = daily["weathercode"][i]
-        condition = _WMO_CODES.get(code, "unknown conditions")
+        condition = WMO_CODES.get(code, "unknown conditions")
         t_max = daily["temperature_2m_max"][i]
         t_min = daily["temperature_2m_min"][i]
         precip = daily["precipitation_sum"][i]
