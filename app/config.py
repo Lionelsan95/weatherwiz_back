@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     # Ollama local server (only used when model_provider = "ollama")
     ollama_base_url: str = "http://localhost:11434"
 
+    # API key for the OpenAI-compatible endpoint (leave blank to disable auth)
+    api_key: str = ""
+
     # LangSmith tracing (optional — leave blank to disable)
     langchain_tracing_v2: bool = False
     langchain_api_key: str = ""

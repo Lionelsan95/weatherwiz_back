@@ -1,11 +1,25 @@
 import uuid
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.agent import agent, extract_response
 from app.schemas import UserContext, AgentResponse
+from entrypoints.openai_router import router as openai_router
 
 app = FastAPI(title="WeatherWiz API", version="1.0.0")
+
+# Allow browser clients (Open WebUI, etc.) on any origin.
+# Tighten CORS origins in production by replacing "*" with your frontend URL.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(openai_router, prefix="/v1")
 
 
 class ChatRequest(BaseModel):

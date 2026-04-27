@@ -70,4 +70,10 @@ def extract_response(raw: dict) -> AgentResponse:
     return AgentResponse(response=last_text)
 
 
+# Structured-output agent — used by REST /chat (invoke, returns AgentResponse).
 agent = build_agent()
+
+# Streaming agent — used by Chainlit and OpenAI-compatible endpoints (astream,
+# plain text tokens). ToolStrategy is disabled so the model emits raw tokens
+# instead of tool-call payloads, which cannot be streamed.
+streaming_agent = build_agent(use_structured_output=False)

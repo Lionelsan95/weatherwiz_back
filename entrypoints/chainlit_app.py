@@ -8,12 +8,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import chainlit as cl
 from langchain_core.messages import HumanMessage, AIMessageChunk
 
-from app.agent import build_agent
+from app.agent import streaming_agent
 from app.schemas import UserContext
 
-# Streaming-capable agent: ToolStrategy disabled so the model emits plain text
-# tokens instead of tool-call payloads, which cannot be streamed to the UI.
-_agent = build_agent(use_structured_output=False)
+_agent = streaming_agent
 
 
 @cl.set_starters
