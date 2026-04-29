@@ -1,8 +1,11 @@
+import logging
+
 import httpx
 
 from app.services.geocoding import resolve_city
 
 _AQ_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
+_log = logging.getLogger(__name__)
 
 _AQI_LABELS = {
     range(0, 21): "Good",
@@ -60,7 +63,7 @@ async def fetch_air_quality(city: str) -> str:
     def fmt(v, unit=""):
         return f"{v}{unit}" if v is not None else "N/A"
 
-    return (
+    result = (
         f"Air quality for {geo.name}, {geo.country}:\n"
         f"  AQI (European): {fmt(aqi)} — {_aqi_label(aqi)}\n"
         f"  PM2.5: {fmt(pm25, ' µg/m³')} | PM10: {fmt(pm10, ' µg/m³')}\n"
@@ -69,3 +72,5 @@ async def fetch_air_quality(city: str) -> str:
         f"Ragweed: {fmt(pollen_ragweed, ' grains/m³')}\n"
         f"  Dust: {fmt(dust, ' µg/m³')} | UV index: {fmt(uv)}"
     )
+    _log.info("Air quality fetched for %s (AQI=%s)", geo.name, aqi)
+    return result

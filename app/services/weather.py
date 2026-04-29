@@ -1,9 +1,12 @@
+import logging
+
 import httpx
 
 from app.services.geocoding import resolve_city
 from app.services.wmo import WMO_CODES
 
 _FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+_log = logging.getLogger(__name__)
 
 
 async def fetch_weather(city: str) -> str:
@@ -28,8 +31,14 @@ async def fetch_weather(city: str) -> str:
     resp.raise_for_status()
     cw = resp.json()["current_weather"]
 
-    condition = WMO_CODES.get(cw["weathercode"], "unknown conditions")
-    return (
+    code = cw["weathercode"]
+    condition = WMO_CODES.get(code, "unknown conditions")
+    if condition == "unknown conditions":
+        _log.warning("Unknown WMO code %d for %s", code, geo.name)
+
+    result = (
         f"{geo.name}, {geo.country}: {cw['temperature']}°C, {condition}, "
         f"wind {cw['windspeed']} km/h"
     )
+    _log.info("Weather fetched for %s: %s", geo.name, result)
+    return result

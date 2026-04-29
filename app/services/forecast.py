@@ -1,9 +1,12 @@
+import logging
+
 import httpx
 
 from app.services.geocoding import resolve_city
 from app.services.wmo import WMO_CODES
 
 _FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+_log = logging.getLogger(__name__)
 
 
 async def fetch_daily_forecast(city: str, days: int = 7) -> str:
@@ -51,6 +54,7 @@ async def fetch_daily_forecast(city: str, days: int = 7) -> str:
             f"sunrise {sunrise} / sunset {sunset}"
         )
 
+    _log.info("Daily forecast fetched for %s (%d days)", geo.name, days)
     return "\n".join(lines)
 
 
@@ -100,4 +104,5 @@ async def fetch_hourly_forecast(city: str, hours: int = 24) -> str:
             f"visibility {vis}m"
         )
 
+    _log.info("Hourly forecast fetched for %s (%d hours)", geo.name, hours)
     return "\n".join(lines)

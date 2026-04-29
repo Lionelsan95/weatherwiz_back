@@ -1,9 +1,12 @@
+import logging
+
 import httpx
 
 from app.services.geocoding import resolve_city
 from app.services.wmo import WMO_CODES
 
 _ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+_log = logging.getLogger(__name__)
 
 
 async def fetch_historical_weather(city: str, start_date: str, end_date: str) -> str:
@@ -37,6 +40,7 @@ async def fetch_historical_weather(city: str, start_date: str, end_date: str) ->
     dates = daily.get("time", [])
 
     if not dates:
+        _log.warning("No historical data for %s between %s and %s", city, start_date, end_date)
         raise ValueError(f"No historical data for {city} between {start_date} and {end_date}.")
 
     lines = [f"Historical weather for {geo.name}, {geo.country} ({start_date} → {end_date}):"]
@@ -52,4 +56,5 @@ async def fetch_historical_weather(city: str, start_date: str, end_date: str) ->
             f"precipitation {precip}mm, wind {wind} km/h"
         )
 
+    _log.info("Historical weather fetched for %s (%d days)", geo.name, len(dates))
     return "\n".join(lines)
