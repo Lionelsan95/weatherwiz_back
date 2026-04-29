@@ -2,10 +2,12 @@ import logging
 
 import httpx
 
+from app.services._cache import TTLCache
 from app.services.geocoding import resolve_city
 
 _AQ_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 _log = logging.getLogger(__name__)
+_cache = TTLCache()
 
 _AQI_LABELS = {
     range(0, 21): "Good",
@@ -33,6 +35,12 @@ async def fetch_air_quality(city: str) -> str:
     Raises httpx.HTTPError on network issues.
     """
     geo = await resolve_city(city)
+    cache_key = f"aq:{geo.lat},{geo.lon}"
+
+    cached = await _cache.get(cache_key)
+    if cached:
+        _log.debug("Cache hit for air quality %s", geo.name)
+        return cached
 
     async with httpx.AsyncClient(timeout=10) as client:
         resp = await client.get(
@@ -72,5 +80,6 @@ async def fetch_air_quality(city: str) -> str:
         f"Ragweed: {fmt(pollen_ragweed, ' grains/m³')}\n"
         f"  Dust: {fmt(dust, ' µg/m³')} | UV index: {fmt(uv)}"
     )
+    await _cache.set(cache_key, result)
     _log.info("Air quality fetched for %s (AQI=%s)", geo.name, aqi)
     return result

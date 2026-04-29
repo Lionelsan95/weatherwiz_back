@@ -2,11 +2,13 @@ import logging
 
 import httpx
 
+from app.services._cache import TTLCache
 from app.services.geocoding import resolve_city
 from app.services.wmo import WMO_CODES
 
 _ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 _log = logging.getLogger(__name__)
+_cache = TTLCache()
 
 
 async def fetch_historical_weather(city: str, start_date: str, end_date: str) -> str:
@@ -17,6 +19,12 @@ async def fetch_historical_weather(city: str, start_date: str, end_date: str) ->
     Raises httpx.HTTPError on network issues.
     """
     geo = await resolve_city(city)
+    cache_key = f"historical:{geo.lat},{geo.lon}:{start_date}:{end_date}"
+
+    cached = await _cache.get(cache_key)
+    if cached:
+        _log.debug("Cache hit for historical %s (%s→%s)", geo.name, start_date, end_date)
+        return cached
 
     async with httpx.AsyncClient(timeout=15) as client:
         resp = await client.get(
@@ -56,5 +64,7 @@ async def fetch_historical_weather(city: str, start_date: str, end_date: str) ->
             f"precipitation {precip}mm, wind {wind} km/h"
         )
 
+    result = "\n".join(lines)
+    await _cache.set(cache_key, result)
     _log.info("Historical weather fetched for %s (%d days)", geo.name, len(dates))
-    return "\n".join(lines)
+    return result

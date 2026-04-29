@@ -2,11 +2,13 @@ import logging
 
 import httpx
 
+from app.services._cache import TTLCache
 from app.services.geocoding import resolve_city
 from app.services.wmo import WMO_CODES
 
 _FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 _log = logging.getLogger(__name__)
+_cache = TTLCache()
 
 
 async def fetch_weather(city: str) -> str:
@@ -17,6 +19,12 @@ async def fetch_weather(city: str) -> str:
     Raises httpx.HTTPError on network issues.
     """
     geo = await resolve_city(city)
+    cache_key = f"weather:{geo.lat},{geo.lon}"
+
+    cached = await _cache.get(cache_key)
+    if cached:
+        _log.debug("Cache hit for weather %s", geo.name)
+        return cached
 
     async with httpx.AsyncClient(timeout=10) as client:
         resp = await client.get(
@@ -40,5 +48,6 @@ async def fetch_weather(city: str) -> str:
         f"{geo.name}, {geo.country}: {cw['temperature']}°C, {condition}, "
         f"wind {cw['windspeed']} km/h"
     )
+    await _cache.set(cache_key, result)
     _log.info("Weather fetched for %s: %s", geo.name, result)
     return result

@@ -2,10 +2,12 @@ import logging
 
 import httpx
 
+from app.services._cache import TTLCache
 from app.services.geocoding import resolve_city
 
 _MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
 _log = logging.getLogger(__name__)
+_cache = TTLCache()
 
 
 async def fetch_marine_forecast(city: str, days: int = 3) -> str:
@@ -18,6 +20,12 @@ async def fetch_marine_forecast(city: str, days: int = 3) -> str:
     """
     days = min(max(days, 1), 7)
     geo = await resolve_city(city)
+    cache_key = f"marine:{geo.lat},{geo.lon}:{days}"
+
+    cached = await _cache.get(cache_key)
+    if cached:
+        _log.debug("Cache hit for marine forecast %s (%d days)", geo.name, days)
+        return cached
 
     async with httpx.AsyncClient(timeout=10) as client:
         resp = await client.get(
@@ -59,5 +67,7 @@ async def fetch_marine_forecast(city: str, days: int = 3) -> str:
             f"swell {_fmt(swell_h, 'm')} / {_fmt(swell_dir, '°')}"
         )
 
+    result = "\n".join(lines)
+    await _cache.set(cache_key, result)
     _log.info("Marine forecast fetched for %s (%d days)", geo.name, days)
-    return "\n".join(lines)
+    return result

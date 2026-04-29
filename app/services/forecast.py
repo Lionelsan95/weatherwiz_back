@@ -2,11 +2,13 @@ import logging
 
 import httpx
 
+from app.services._cache import TTLCache
 from app.services.geocoding import resolve_city
 from app.services.wmo import WMO_CODES
 
 _FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 _log = logging.getLogger(__name__)
+_cache = TTLCache()
 
 
 async def fetch_daily_forecast(city: str, days: int = 7) -> str:
@@ -17,6 +19,12 @@ async def fetch_daily_forecast(city: str, days: int = 7) -> str:
     """
     days = min(max(days, 1), 16)
     geo = await resolve_city(city)
+    cache_key = f"daily:{geo.lat},{geo.lon}:{days}"
+
+    cached = await _cache.get(cache_key)
+    if cached:
+        _log.debug("Cache hit for daily forecast %s (%d days)", geo.name, days)
+        return cached
 
     async with httpx.AsyncClient(timeout=10) as client:
         resp = await client.get(
@@ -54,8 +62,10 @@ async def fetch_daily_forecast(city: str, days: int = 7) -> str:
             f"sunrise {sunrise} / sunset {sunset}"
         )
 
+    result = "\n".join(lines)
+    await _cache.set(cache_key, result)
     _log.info("Daily forecast fetched for %s (%d days)", geo.name, days)
-    return "\n".join(lines)
+    return result
 
 
 async def fetch_hourly_forecast(city: str, hours: int = 24) -> str:
@@ -66,6 +76,12 @@ async def fetch_hourly_forecast(city: str, hours: int = 24) -> str:
     """
     hours = min(max(hours, 1), 48)
     geo = await resolve_city(city)
+    cache_key = f"hourly:{geo.lat},{geo.lon}:{hours}"
+
+    cached = await _cache.get(cache_key)
+    if cached:
+        _log.debug("Cache hit for hourly forecast %s (%d hours)", geo.name, hours)
+        return cached
 
     async with httpx.AsyncClient(timeout=10) as client:
         resp = await client.get(
@@ -104,5 +120,7 @@ async def fetch_hourly_forecast(city: str, hours: int = 24) -> str:
             f"visibility {vis}m"
         )
 
+    result = "\n".join(lines)
+    await _cache.set(cache_key, result)
     _log.info("Hourly forecast fetched for %s (%d hours)", geo.name, hours)
-    return "\n".join(lines)
+    return result
