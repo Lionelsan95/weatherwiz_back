@@ -25,11 +25,11 @@ AQ_SUCCESS = {
 
 
 @respx.mock
-def test_fetch_air_quality_returns_summary():
+async def test_fetch_air_quality_returns_summary():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_AQ_URL).mock(return_value=httpx.Response(200, json=AQ_SUCCESS))
 
-    result = fetch_air_quality("Lyon")
+    result = await fetch_air_quality("Lyon")
 
     assert "Lyon" in result
     assert "AQI" in result
@@ -39,17 +39,17 @@ def test_fetch_air_quality_returns_summary():
 
 
 @respx.mock
-def test_fetch_air_quality_raises_on_unknown_city():
+async def test_fetch_air_quality_raises_on_unknown_city():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json={"results": []}))
 
     with pytest.raises(ValueError, match="City not found"):
-        fetch_air_quality("Atlantis")
+        await fetch_air_quality("Atlantis")
 
 
 @respx.mock
-def test_fetch_air_quality_raises_on_http_error():
+async def test_fetch_air_quality_raises_on_http_error():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_AQ_URL).mock(return_value=httpx.Response(503))
 
     with pytest.raises(httpx.HTTPStatusError):
-        fetch_air_quality("Lyon")
+        await fetch_air_quality("Lyon")

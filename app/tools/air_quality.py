@@ -4,7 +4,7 @@ from app.services.air_quality import fetch_air_quality
 
 
 @tool
-def get_air_quality(city: str) -> str:
+async def get_air_quality(city: str) -> str:
     """Get current air quality for a city: AQI, PM2.5, PM10, pollen, and dust.
 
     Use this alongside weather data when the user asks about outdoor activities
@@ -12,7 +12,7 @@ def get_air_quality(city: str) -> str:
     respiratory conditions. Pollen levels matter for spring/summer planning.
     """
     try:
-        return fetch_air_quality(city)
+        return await fetch_air_quality(city)
     except ValueError:
         return f"City '{city}' not found. Try a nearby major city or a different spelling."
     except Exception as e:

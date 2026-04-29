@@ -4,7 +4,7 @@ from app.services.historical import fetch_historical_weather
 
 
 @tool
-def get_historical_weather(city: str, start_date: str, end_date: str) -> str:
+async def get_historical_weather(city: str, start_date: str, end_date: str) -> str:
     """Get historical daily weather for a city between two dates (YYYY-MM-DD format).
 
     Use this when the user asks about weather patterns beyond the 16-day forecast
@@ -13,7 +13,7 @@ def get_historical_weather(city: str, start_date: str, end_date: str) -> str:
     Always clarify to the user that this is past data, not a future forecast.
     """
     try:
-        return fetch_historical_weather(city, start_date, end_date)
+        return await fetch_historical_weather(city, start_date, end_date)
     except ValueError as e:
         return str(e)
     except Exception as e:

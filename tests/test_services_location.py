@@ -10,40 +10,40 @@ IP_API_FAIL = {"status": "fail", "message": "reserved range"}
 
 
 @respx.mock
-def test_fetch_location_by_ip_returns_city():
+async def test_fetch_location_by_ip_returns_city():
     respx.get(_IP_API_URL).mock(return_value=httpx.Response(200, json=IP_API_SUCCESS))
 
-    result = fetch_location_by_ip()
+    result = await fetch_location_by_ip()
 
     assert "Miami" in result
     assert "United States" in result
 
 
 @respx.mock
-def test_fetch_location_by_ip_raises_on_fail_status():
+async def test_fetch_location_by_ip_raises_on_fail_status():
     respx.get(_IP_API_URL).mock(return_value=httpx.Response(200, json=IP_API_FAIL))
 
     with pytest.raises(RuntimeError, match="IP geolocation failed"):
-        fetch_location_by_ip()
+        await fetch_location_by_ip()
 
 
 @respx.mock
-def test_fetch_location_by_ip_raises_on_http_error():
+async def test_fetch_location_by_ip_raises_on_http_error():
     respx.get(_IP_API_URL).mock(return_value=httpx.Response(503))
 
     with pytest.raises(httpx.HTTPStatusError):
-        fetch_location_by_ip()
+        await fetch_location_by_ip()
 
 
-def test_fetch_location_by_user_id_uses_supplied_location():
-    assert fetch_location_by_user_id("1", location="Miami, US") == "Miami, US"
-    assert fetch_location_by_user_id("any", location="Tokyo, Japan") == "Tokyo, Japan"
+async def test_fetch_location_by_user_id_uses_supplied_location():
+    assert await fetch_location_by_user_id("1", location="Miami, US") == "Miami, US"
+    assert await fetch_location_by_user_id("any", location="Tokyo, Japan") == "Tokyo, Japan"
 
 
 @respx.mock
-def test_fetch_location_by_user_id_unknown_falls_back_to_ip():
+async def test_fetch_location_by_user_id_unknown_falls_back_to_ip():
     respx.get(_IP_API_URL).mock(return_value=httpx.Response(200, json=IP_API_SUCCESS))
 
-    result = fetch_location_by_user_id("unknown-user")
+    result = await fetch_location_by_user_id("unknown-user")
 
     assert "Miami" in result

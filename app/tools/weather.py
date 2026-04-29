@@ -5,14 +5,14 @@ from app.services.forecast import fetch_daily_forecast, fetch_hourly_forecast
 
 
 @tool
-def get_weather_for_location(city: str) -> str:
+async def get_weather_for_location(city: str) -> str:
     """Get current weather for a city: temperature, wind speed, and sky conditions.
 
     If the city is not found, try a nearby major city or a different spelling.
     If the service is temporarily unavailable, you may retry or try a different city.
     """
     try:
-        return fetch_weather(city)
+        return await fetch_weather(city)
     except ValueError:
         return f"City '{city}' not found. Try a nearby major city or a different spelling."
     except Exception as e:
@@ -20,7 +20,7 @@ def get_weather_for_location(city: str) -> str:
 
 
 @tool
-def get_daily_forecast(city: str, days: int = 7) -> str:
+async def get_daily_forecast(city: str, days: int = 7) -> str:
     """Get a day-by-day weather forecast for a city (1 to 16 days).
 
     Returns max/min temperature, precipitation probability, wind, UV index,
@@ -29,7 +29,7 @@ def get_daily_forecast(city: str, days: int = 7) -> str:
     Note: forecast reliability decreases beyond 7 days — flag this to the user.
     """
     try:
-        return fetch_daily_forecast(city, days)
+        return await fetch_daily_forecast(city, days)
     except ValueError:
         return f"City '{city}' not found. Try a nearby major city or a different spelling."
     except Exception as e:
@@ -37,7 +37,7 @@ def get_daily_forecast(city: str, days: int = 7) -> str:
 
 
 @tool
-def get_hourly_forecast(city: str, hours: int = 24) -> str:
+async def get_hourly_forecast(city: str, hours: int = 24) -> str:
     """Get an hour-by-hour weather breakdown for a city (up to 48 hours ahead).
 
     Returns temperature, feels-like, precipitation probability, wind, gusts,
@@ -45,7 +45,7 @@ def get_hourly_forecast(city: str, hours: int = 24) -> str:
     activities, running, or whether to carry an umbrella this morning.
     """
     try:
-        return fetch_hourly_forecast(city, hours)
+        return await fetch_hourly_forecast(city, hours)
     except ValueError:
         return f"City '{city}' not found. Try a nearby major city or a different spelling."
     except Exception as e:

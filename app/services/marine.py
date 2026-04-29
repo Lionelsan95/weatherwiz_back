@@ -5,7 +5,7 @@ from app.services.geocoding import resolve_city
 _MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
 
 
-def fetch_marine_forecast(city: str, days: int = 3) -> str:
+async def fetch_marine_forecast(city: str, days: int = 3) -> str:
     """Return a marine forecast (waves, swell) for a coastal city.
 
     Best used for cities near the coast. Inland cities will return data but
@@ -14,22 +14,22 @@ def fetch_marine_forecast(city: str, days: int = 3) -> str:
     Raises httpx.HTTPError on network issues.
     """
     days = min(max(days, 1), 7)
-    geo = resolve_city(city)
+    geo = await resolve_city(city)
 
-    resp = httpx.get(
-        _MARINE_URL,
-        params={
-            "latitude": geo.lat,
-            "longitude": geo.lon,
-            "daily": (
-                "wave_height_max,wave_direction_dominant,wave_period_max,"
-                "wind_wave_height_max,swell_wave_height_max,swell_wave_direction_dominant"
-            ),
-            "forecast_days": days,
-            "timezone": geo.timezone,
-        },
-        timeout=10,
-    )
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(
+            _MARINE_URL,
+            params={
+                "latitude": geo.lat,
+                "longitude": geo.lon,
+                "daily": (
+                    "wave_height_max,wave_direction_dominant,wave_period_max,"
+                    "wind_wave_height_max,swell_wave_height_max,swell_wave_direction_dominant"
+                ),
+                "forecast_days": days,
+                "timezone": geo.timezone,
+            },
+        )
     resp.raise_for_status()
     daily = resp.json().get("daily", {})
     dates = daily.get("time", [])

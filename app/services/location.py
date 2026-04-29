@@ -3,14 +3,15 @@ import httpx
 _IP_API_URL = "https://ip-api.com/json/"
 
 
-def fetch_location_by_ip() -> str:
+async def fetch_location_by_ip() -> str:
     """Return the city for the current public IP address.
 
     Uses ip-api.com (free, no API key required for non-commercial use).
     Raises RuntimeError if geolocation fails.
     Raises httpx.HTTPError on network issues.
     """
-    resp = httpx.get(_IP_API_URL, timeout=10)
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(_IP_API_URL)
     resp.raise_for_status()
     data = resp.json()
 
@@ -22,11 +23,11 @@ def fetch_location_by_ip() -> str:
     return f"{city}, {country}"
 
 
-def fetch_location_by_user_id(user_id: str, location: str | None = None) -> str:
+async def fetch_location_by_user_id(user_id: str, location: str | None = None) -> str:
     """Resolve a location for the given user.
 
     Uses the caller-supplied location when provided; falls back to IP geolocation.
     """
     if location:
         return location
-    return fetch_location_by_ip()
+    return await fetch_location_by_ip()

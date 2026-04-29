@@ -4,7 +4,7 @@ from app.services.marine import fetch_marine_forecast
 
 
 @tool
-def get_marine_forecast(city: str, days: int = 3) -> str:
+async def get_marine_forecast(city: str, days: int = 3) -> str:
     """Get a marine forecast for a coastal city: wave height, swell, and wind waves.
 
     Use this for questions about beach, surfing, sailing, or coastal activities.
@@ -12,7 +12,7 @@ def get_marine_forecast(city: str, days: int = 3) -> str:
     Returns up to 7 days of daily marine conditions.
     """
     try:
-        return fetch_marine_forecast(city, days)
+        return await fetch_marine_forecast(city, days)
     except ValueError:
         return f"City '{city}' not found. Try a nearby coastal city or a different spelling."
     except Exception as e:

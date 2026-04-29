@@ -6,31 +6,31 @@ from app.services.wmo import WMO_CODES
 _FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 
 
-def fetch_daily_forecast(city: str, days: int = 7) -> str:
+async def fetch_daily_forecast(city: str, days: int = 7) -> str:
     """Return a day-by-day forecast summary for up to 16 days.
 
     Raises ValueError if city not found.
     Raises httpx.HTTPError on network issues.
     """
     days = min(max(days, 1), 16)
-    geo = resolve_city(city)
+    geo = await resolve_city(city)
 
-    resp = httpx.get(
-        _FORECAST_URL,
-        params={
-            "latitude": geo.lat,
-            "longitude": geo.lon,
-            "daily": (
-                "weathercode,temperature_2m_max,temperature_2m_min,"
-                "precipitation_probability_max,windspeed_10m_max,"
-                "sunrise,sunset,uv_index_max"
-            ),
-            "forecast_days": days,
-            "timezone": geo.timezone,
-            "wind_speed_unit": "kmh",
-        },
-        timeout=10,
-    )
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(
+            _FORECAST_URL,
+            params={
+                "latitude": geo.lat,
+                "longitude": geo.lon,
+                "daily": (
+                    "weathercode,temperature_2m_max,temperature_2m_min,"
+                    "precipitation_probability_max,windspeed_10m_max,"
+                    "sunrise,sunset,uv_index_max"
+                ),
+                "forecast_days": days,
+                "timezone": geo.timezone,
+                "wind_speed_unit": "kmh",
+            },
+        )
     resp.raise_for_status()
     daily = resp.json()["daily"]
 
@@ -54,31 +54,31 @@ def fetch_daily_forecast(city: str, days: int = 7) -> str:
     return "\n".join(lines)
 
 
-def fetch_hourly_forecast(city: str, hours: int = 24) -> str:
+async def fetch_hourly_forecast(city: str, hours: int = 24) -> str:
     """Return an hour-by-hour forecast for the next N hours (max 48).
 
     Raises ValueError if city not found.
     Raises httpx.HTTPError on network issues.
     """
     hours = min(max(hours, 1), 48)
-    geo = resolve_city(city)
+    geo = await resolve_city(city)
 
-    resp = httpx.get(
-        _FORECAST_URL,
-        params={
-            "latitude": geo.lat,
-            "longitude": geo.lon,
-            "hourly": (
-                "temperature_2m,apparent_temperature,"
-                "precipitation_probability,precipitation,"
-                "windspeed_10m,windgusts_10m,weathercode,visibility"
-            ),
-            "forecast_days": 2,
-            "timezone": geo.timezone,
-            "wind_speed_unit": "kmh",
-        },
-        timeout=10,
-    )
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(
+            _FORECAST_URL,
+            params={
+                "latitude": geo.lat,
+                "longitude": geo.lon,
+                "hourly": (
+                    "temperature_2m,apparent_temperature,"
+                    "precipitation_probability,precipitation,"
+                    "windspeed_10m,windgusts_10m,weathercode,visibility"
+                ),
+                "forecast_days": 2,
+                "timezone": geo.timezone,
+                "wind_speed_unit": "kmh",
+            },
+        )
     resp.raise_for_status()
     hourly = resp.json()["hourly"]
 

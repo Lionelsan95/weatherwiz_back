@@ -16,11 +16,11 @@ FORECAST_SUCCESS = {
 
 
 @respx.mock
-def test_fetch_weather_returns_formatted_string():
+async def test_fetch_weather_returns_formatted_string():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_FORECAST_URL).mock(return_value=httpx.Response(200, json=FORECAST_SUCCESS))
 
-    result = fetch_weather("Paris")
+    result = await fetch_weather("Paris")
 
     assert "Paris" in result
     assert "18.5°C" in result
@@ -29,27 +29,27 @@ def test_fetch_weather_returns_formatted_string():
 
 
 @respx.mock
-def test_fetch_weather_raises_for_unknown_city():
+async def test_fetch_weather_raises_for_unknown_city():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json={"results": []}))
 
     with pytest.raises(ValueError, match="City not found"):
-        fetch_weather("Atlantis")
+        await fetch_weather("Atlantis")
 
 
 @respx.mock
-def test_fetch_weather_raises_on_http_error():
+async def test_fetch_weather_raises_on_http_error():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(500))
 
     with pytest.raises(httpx.HTTPStatusError):
-        fetch_weather("Paris")
+        await fetch_weather("Paris")
 
 
 @respx.mock
-def test_fetch_weather_unknown_wmo_code():
+async def test_fetch_weather_unknown_wmo_code():
     geo = {**GEO_SUCCESS}
     forecast = {"current_weather": {"temperature": 5.0, "windspeed": 3.0, "weathercode": 999}}
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=geo))
     respx.get(_FORECAST_URL).mock(return_value=httpx.Response(200, json=forecast))
 
-    result = fetch_weather("Paris")
+    result = await fetch_weather("Paris")
     assert "unknown conditions" in result

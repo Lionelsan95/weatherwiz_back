@@ -19,3 +19,6 @@ dependencies = [
     "respx>=0.21.0",
     "uvicorn[standard]>=0.30.0",
 ]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

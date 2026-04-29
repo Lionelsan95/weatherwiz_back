@@ -40,11 +40,11 @@ HOURLY_SUCCESS = {
 
 
 @respx.mock
-def test_fetch_daily_forecast_returns_summary():
+async def test_fetch_daily_forecast_returns_summary():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_FORECAST_URL).mock(return_value=httpx.Response(200, json=DAILY_SUCCESS))
 
-    result = fetch_daily_forecast("Strasbourg", days=2)
+    result = await fetch_daily_forecast("Strasbourg", days=2)
 
     assert "Strasbourg" in result
     assert "2026-04-26" in result
@@ -53,27 +53,27 @@ def test_fetch_daily_forecast_returns_summary():
 
 
 @respx.mock
-def test_fetch_daily_forecast_clamps_days_to_16():
+async def test_fetch_daily_forecast_clamps_days_to_16():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_FORECAST_URL).mock(return_value=httpx.Response(200, json=DAILY_SUCCESS))
 
-    fetch_daily_forecast("Strasbourg", days=99)
+    await fetch_daily_forecast("Strasbourg", days=99)
 
 
 @respx.mock
-def test_fetch_daily_forecast_raises_on_unknown_city():
+async def test_fetch_daily_forecast_raises_on_unknown_city():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json={"results": []}))
 
     with pytest.raises(ValueError, match="City not found"):
-        fetch_daily_forecast("Atlantis")
+        await fetch_daily_forecast("Atlantis")
 
 
 @respx.mock
-def test_fetch_hourly_forecast_returns_summary():
+async def test_fetch_hourly_forecast_returns_summary():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_FORECAST_URL).mock(return_value=httpx.Response(200, json=HOURLY_SUCCESS))
 
-    result = fetch_hourly_forecast("Strasbourg", hours=2)
+    result = await fetch_hourly_forecast("Strasbourg", hours=2)
 
     assert "Strasbourg" in result
     assert "14:00" in result
@@ -82,8 +82,8 @@ def test_fetch_hourly_forecast_returns_summary():
 
 
 @respx.mock
-def test_fetch_hourly_forecast_raises_on_unknown_city():
+async def test_fetch_hourly_forecast_raises_on_unknown_city():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json={"results": []}))
 
     with pytest.raises(ValueError, match="City not found"):
-        fetch_hourly_forecast("Atlantis")
+        await fetch_hourly_forecast("Atlantis")

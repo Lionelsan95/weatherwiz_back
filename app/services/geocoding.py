@@ -14,17 +14,17 @@ class GeoLocation:
     timezone: str
 
 
-def resolve_city(city: str) -> GeoLocation:
+async def resolve_city(city: str) -> GeoLocation:
     """Resolve a city name to geographic coordinates.
 
     Raises ValueError if the city is not found.
     Raises httpx.HTTPError on network issues.
     """
-    resp = httpx.get(
-        _GEO_URL,
-        params={"name": city, "count": 1, "language": "en", "format": "json"},
-        timeout=10,
-    )
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(
+            _GEO_URL,
+            params={"name": city, "count": 1, "language": "en", "format": "json"},
+        )
     resp.raise_for_status()
     results = resp.json().get("results")
     if not results:

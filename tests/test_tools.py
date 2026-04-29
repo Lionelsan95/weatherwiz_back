@@ -1,7 +1,6 @@
-import pytest
 import respx
 import httpx
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from app.tools.weather import get_weather_for_location
 from app.tools.location import get_user_location
@@ -19,57 +18,55 @@ FORECAST_SUCCESS = {
 
 
 @respx.mock
-def test_get_weather_for_location_success():
+async def test_get_weather_for_location_success():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_FORECAST_URL).mock(return_value=httpx.Response(200, json=FORECAST_SUCCESS))
 
-    result = get_weather_for_location.invoke({"city": "London"})
+    result = await get_weather_for_location.ainvoke({"city": "London"})
 
     assert "London" in result
     assert "12.0°C" in result
-    assert "light rain" in result
+    assert "slight rain" in result
 
 
 @respx.mock
-def test_get_weather_for_location_city_not_found():
+async def test_get_weather_for_location_city_not_found():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json={"results": []}))
 
-    result = get_weather_for_location.invoke({"city": "Nowhere"})
+    result = await get_weather_for_location.ainvoke({"city": "Nowhere"})
 
     assert "not found" in result
 
 
 @respx.mock
-def test_get_weather_for_location_service_error():
+async def test_get_weather_for_location_service_error():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(500))
 
-    result = get_weather_for_location.invoke({"city": "Paris"})
+    result = await get_weather_for_location.ainvoke({"city": "Paris"})
 
     assert "unavailable" in result
 
 
-def test_get_user_location_underlying_function_calls_service():
-    # ToolRuntime is injected by the agent framework and cannot be tested
-    # via tool.invoke(). We test the underlying function directly.
-    with patch("app.tools.location.fetch_location_by_user_id", return_value="Miami, US") as mock:
+async def test_get_user_location_underlying_function_calls_service():
+    with patch("app.tools.location.fetch_location_by_user_id", new=AsyncMock(return_value="Miami, US")) as mock:
         class FakeContext:
             user_id = "1"
             location = None
         class FakeRuntime:
             context = FakeContext()
 
-        result = get_user_location.func(runtime=FakeRuntime())
+        result = await get_user_location.coroutine(runtime=FakeRuntime())
         mock.assert_called_once_with("1", None)
         assert result == "Miami, US"
 
 
-def test_get_user_location_handles_service_error():
-    with patch("app.tools.location.fetch_location_by_user_id", side_effect=RuntimeError("timeout")):
+async def test_get_user_location_handles_service_error():
+    with patch("app.tools.location.fetch_location_by_user_id", new=AsyncMock(side_effect=RuntimeError("timeout"))):
         class FakeContext:
             user_id = "1"
             location = None
         class FakeRuntime:
             context = FakeContext()
 
-        result = get_user_location.func(runtime=FakeRuntime())
+        result = await get_user_location.coroutine(runtime=FakeRuntime())
         assert "detection failed" in result

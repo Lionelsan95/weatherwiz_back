@@ -22,29 +22,29 @@ def _aqi_label(value: float | None) -> str:
     return "Hazardous"
 
 
-def fetch_air_quality(city: str) -> str:
+async def fetch_air_quality(city: str) -> str:
     """Return current air quality including AQI, particulates, and pollen for a city.
 
     Uses Open-Meteo Air Quality API (free, no key required).
     Raises ValueError if city not found.
     Raises httpx.HTTPError on network issues.
     """
-    geo = resolve_city(city)
+    geo = await resolve_city(city)
 
-    resp = httpx.get(
-        _AQ_URL,
-        params={
-            "latitude": geo.lat,
-            "longitude": geo.lon,
-            "current": (
-                "european_aqi,pm2_5,pm10,"
-                "pollen_birch,pollen_grass,pollen_ragweed,"
-                "dust,uv_index"
-            ),
-            "timezone": geo.timezone,
-        },
-        timeout=10,
-    )
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(
+            _AQ_URL,
+            params={
+                "latitude": geo.lat,
+                "longitude": geo.lon,
+                "current": (
+                    "european_aqi,pm2_5,pm10,"
+                    "pollen_birch,pollen_grass,pollen_ragweed,"
+                    "dust,uv_index"
+                ),
+                "timezone": geo.timezone,
+            },
+        )
     resp.raise_for_status()
     current = resp.json().get("current", {})
 

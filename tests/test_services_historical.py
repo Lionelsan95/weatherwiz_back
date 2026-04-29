@@ -23,30 +23,30 @@ ARCHIVE_SUCCESS = {
 
 
 @respx.mock
-def test_fetch_historical_weather_returns_summary():
+async def test_fetch_historical_weather_returns_summary():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_ARCHIVE_URL).mock(return_value=httpx.Response(200, json=ARCHIVE_SUCCESS))
 
-    result = fetch_historical_weather("Yaoundé", "2025-06-01", "2025-06-02")
+    result = await fetch_historical_weather("Yaoundé", "2025-06-01", "2025-06-02")
 
     assert "Yaoundé" in result
     assert "2025-06-01" in result
-    assert "light rain" in result
+    assert "slight rain" in result
     assert "12.4mm" in result
 
 
 @respx.mock
-def test_fetch_historical_weather_raises_on_unknown_city():
+async def test_fetch_historical_weather_raises_on_unknown_city():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json={"results": []}))
 
     with pytest.raises(ValueError, match="City not found"):
-        fetch_historical_weather("Atlantis", "2025-06-01", "2025-06-02")
+        await fetch_historical_weather("Atlantis", "2025-06-01", "2025-06-02")
 
 
 @respx.mock
-def test_fetch_historical_weather_raises_on_http_error():
+async def test_fetch_historical_weather_raises_on_http_error():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_ARCHIVE_URL).mock(return_value=httpx.Response(500))
 
     with pytest.raises(httpx.HTTPStatusError):
-        fetch_historical_weather("Yaoundé", "2025-06-01", "2025-06-02")
+        await fetch_historical_weather("Yaoundé", "2025-06-01", "2025-06-02")

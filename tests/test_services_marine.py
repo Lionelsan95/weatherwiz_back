@@ -24,11 +24,11 @@ MARINE_SUCCESS = {
 
 
 @respx.mock
-def test_fetch_marine_forecast_returns_summary():
+async def test_fetch_marine_forecast_returns_summary():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_MARINE_URL).mock(return_value=httpx.Response(200, json=MARINE_SUCCESS))
 
-    result = fetch_marine_forecast("Biarritz", days=1)
+    result = await fetch_marine_forecast("Biarritz", days=1)
 
     assert "Biarritz" in result
     assert "1.8m" in result
@@ -36,17 +36,17 @@ def test_fetch_marine_forecast_returns_summary():
 
 
 @respx.mock
-def test_fetch_marine_forecast_raises_on_unknown_city():
+async def test_fetch_marine_forecast_raises_on_unknown_city():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json={"results": []}))
 
     with pytest.raises(ValueError, match="City not found"):
-        fetch_marine_forecast("Atlantis")
+        await fetch_marine_forecast("Atlantis")
 
 
 @respx.mock
-def test_fetch_marine_forecast_raises_on_http_error():
+async def test_fetch_marine_forecast_raises_on_http_error():
     respx.get(_GEO_URL).mock(return_value=httpx.Response(200, json=GEO_SUCCESS))
     respx.get(_MARINE_URL).mock(return_value=httpx.Response(503))
 
     with pytest.raises(httpx.HTTPStatusError):
-        fetch_marine_forecast("Biarritz")
+        await fetch_marine_forecast("Biarritz")
